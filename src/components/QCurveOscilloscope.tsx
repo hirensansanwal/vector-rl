@@ -61,12 +61,10 @@ export const QCurveOscilloscope: React.FC<QCurveOscilloscopeProps> = ({
   }, []);
 
   let qPeak = -Infinity;
-  let qLow = Infinity;
   let qAtActive = 0;
   if (curve.length > 0) {
     for (const pt of curve) {
       if (pt.qMin > qPeak) qPeak = pt.qMin;
-      if (pt.qMin < qLow) qLow = pt.qMin;
     }
     const idx = Math.max(
       0,
@@ -75,47 +73,29 @@ export const QCurveOscilloscope: React.FC<QCurveOscilloscopeProps> = ({
     qAtActive = curve[idx].qMin;
   } else {
     qPeak = 0;
-    qLow = 0;
   }
   const qDrop = Math.max(0, qPeak - qAtActive);
 
   return (
-    <div className="pitwall-panel rounded-sm flex flex-col overflow-hidden">
-      <div className="px-2.5 py-1.5 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
-        <div className="flex items-center gap-2">
-          <span className="w-1.5 h-1.5 bg-[#00E5FF] rounded-full" />
-          <span className="font-mono-tech text-[10px] font-bold tracking-widest uppercase text-[#F1EFEA]">
-            CRITIC Q(s, a) STEERING CURVE
-          </span>
-        </div>
-        <div className="flex items-center gap-2 font-mono-tech text-[9px]">
-          <span className="text-[#8E8B84]">
-            PEAK <span className="text-[#22C55E]">{qPeak.toFixed(2)}</span>
-          </span>
-          <span className="text-[#8E8B84]">
-            ΔQ{' '}
-            <span className={qDrop > 0.25 ? 'text-[#FF4D1C] font-bold' : 'text-[#00E5FF]'}>
-              -{qDrop.toFixed(2)}
-            </span>
-          </span>
-        </div>
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-semibold text-slate-200">
+          Critic Q(s, a) Steering Curve
+        </span>
+        <span className="font-mono-tech text-[10px] text-slate-400">
+          Peak <strong className="text-[#34D399]">{qPeak.toFixed(2)}</strong> · Δ{' '}
+          <strong className={qDrop > 0.2 ? 'text-[#F43F5E]' : 'text-[#818CF8]'}>
+            -{qDrop.toFixed(2)}
+          </strong>
+        </span>
       </div>
 
-      <div ref={containerRef} className="relative h-[168px] w-full bg-[#08080A]">
+      <p className="text-[10.5px] text-slate-400 leading-snug">
+        Predicted return across steering angles [-1 left .. +1 right]; drops near walls.
+      </p>
+
+      <div ref={containerRef} className="h-[156px] w-full proving-subcard rounded-md overflow-hidden">
         <canvas ref={canvasRef} className="block w-full h-full" />
-      </div>
-
-      <div className="px-2.5 py-1 border-t border-white/10 flex items-center justify-between font-mono-tech text-[9px] text-[#8E8B84] bg-white/[0.015]">
-        <span>
-          <span className="text-[#00E5FF]">■</span> μ(s) {actorSteer >= 0 ? '+' : ''}
-          {actorSteer.toFixed(2)}
-        </span>
-        <span>
-          <span className={manualOverrideEnabled ? 'text-[#FF4D1C]' : 'text-[#22C55E]'}>■</span>{' '}
-          {manualOverrideEnabled ? 'OVERRIDE' : 'EXEC'} {activeSteer >= 0 ? '+' : ''}
-          {activeSteer.toFixed(2)}
-        </span>
-        <span>SPAN {(qPeak - qLow).toFixed(2)}</span>
       </div>
     </div>
   );
@@ -132,38 +112,31 @@ function drawQCurve(
     manualOverrideEnabled: boolean;
   }
 ): void {
-  ctx.fillStyle = '#08090D';
+  ctx.fillStyle = '#0B101B';
   ctx.fillRect(0, 0, w, h);
 
-  const padL = 36;
+  const padL = 34;
   const padR = 12;
-  const padT = 14;
+  const padT = 12;
   const padB = 22;
   const plotW = Math.max(20, w - padL - padR);
   const plotH = Math.max(20, h - padT - padB);
 
-  // Subtle oscilloscope grid
-  ctx.strokeStyle = 'rgba(241, 239, 234, 0.06)';
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
   ctx.lineWidth = 0.8;
   ctx.beginPath();
-  for (let i = 0; i <= 4; i++) {
-    const y = padT + (i / 4) * plotH;
+  for (let i = 0; i <= 3; i++) {
+    const y = padT + (i / 3) * plotH;
     ctx.moveTo(padL, y);
     ctx.lineTo(padL + plotW, y);
   }
-  for (let i = 0; i <= 4; i++) {
-    const x = padL + (i / 4) * plotW;
-    ctx.moveTo(x, padT);
-    ctx.lineTo(x, padT + plotH);
-  }
   ctx.stroke();
 
-  // Centerline steer = 0
   const zeroX = padL + plotW * 0.5;
   ctx.beginPath();
   ctx.moveTo(zeroX, padT);
   ctx.lineTo(zeroX, padT + plotH);
-  ctx.strokeStyle = 'rgba(241, 239, 234, 0.16)';
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
   ctx.setLineDash([3, 3]);
   ctx.stroke();
   ctx.setLineDash([]);
@@ -184,39 +157,30 @@ function drawQCurve(
   const toX = (steer: number) => padL + ((steer + 1) * 0.5) * plotW;
   const toY = (val: number) => padT + plotH - ((val - minY) / (maxY - minY)) * plotH;
 
-  // Y-axis numeric labels
-  ctx.fillStyle = 'rgba(241, 239, 234, 0.45)';
-  ctx.font = '500 8.5px "JetBrains Mono", monospace';
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+  ctx.font = '500 8.5px "IBM Plex Mono", monospace';
   ctx.fillText(maxY.toFixed(1), 4, padT + 6);
-  ctx.fillText(((maxY + minY) * 0.5).toFixed(1), 4, padT + plotH * 0.5 + 3);
   ctx.fillText(minY.toFixed(1), 4, padT + plotH);
+  ctx.fillText('-1L', padL, h - 6);
+  ctx.fillText('0', zeroX - 3, h - 6);
+  ctx.fillText('+1R', padL + plotW - 18, h - 6);
 
-  // X-axis steer ticks
-  ctx.fillText('-1.0L', padL, h - 6);
-  ctx.fillText('0.0', zeroX - 8, h - 6);
-  ctx.fillText('+1.0R', padL + plotW - 26, h - 6);
-
-  // Area under min(Q1, Q2)
+  // Soft emerald area fill
   ctx.beginPath();
   ctx.moveTo(toX(curve[0].steer), padT + plotH);
-  for (const pt of curve) {
-    ctx.lineTo(toX(pt.steer), toY(pt.qMin));
-  }
+  for (const pt of curve) ctx.lineTo(toX(pt.steer), toY(pt.qMin));
   ctx.lineTo(toX(curve[curve.length - 1].steer), padT + plotH);
   ctx.closePath();
   const areaGrad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
-  areaGrad.addColorStop(0, 'rgba(34, 197, 94, 0.22)');
-  areaGrad.addColorStop(1, 'rgba(255, 77, 28, 0.03)');
+  areaGrad.addColorStop(0, 'rgba(16, 185, 129, 0.22)');
+  areaGrad.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
   ctx.fillStyle = areaGrad;
   ctx.fill();
 
-  // Q1 & Q2 individual faint traces
   const drawTrace = (pick: (p: QCurvePoint) => number, color: string, width: number, dash: number[]) => {
     ctx.beginPath();
     ctx.moveTo(toX(curve[0].steer), toY(pick(curve[0])));
-    for (let i = 1; i < curve.length; i++) {
-      ctx.lineTo(toX(curve[i].steer), toY(pick(curve[i])));
-    }
+    for (let i = 1; i < curve.length; i++) ctx.lineTo(toX(curve[i].steer), toY(pick(curve[i])));
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     ctx.setLineDash(dash);
@@ -224,20 +188,20 @@ function drawQCurve(
     ctx.setLineDash([]);
   };
 
-  drawTrace((p) => p.q1, 'rgba(0, 229, 255, 0.35)', 1.0, [2, 2]);
-  drawTrace((p) => p.q2, 'rgba(192, 132, 252, 0.35)', 1.0, [2, 2]);
-  drawTrace((p) => p.qMin, '#22C55E', 2.0, []);
+  drawTrace((p) => p.q1, 'rgba(129, 140, 248, 0.38)', 1.0, [2, 2]);
+  drawTrace((p) => p.q2, 'rgba(148, 163, 184, 0.28)', 1.0, [2, 2]);
+  drawTrace((p) => p.qMin, '#10B981', 2.0, []);
 
-  // Actor Policy Cursor
+  // Actor policy cursor
   const actorX = toX(data.actorSteer);
   ctx.beginPath();
   ctx.moveTo(actorX, padT);
   ctx.lineTo(actorX, padT + plotH);
-  ctx.strokeStyle = '#00E5FF';
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(129, 140, 248, 0.8)';
+  ctx.lineWidth = 1.3;
   ctx.stroke();
 
-  // Active / Override Cursor
+  // Active / Override marker
   const activeX = toX(data.activeSteer);
   const idx = Math.max(
     0,
@@ -249,16 +213,16 @@ function drawQCurve(
     ctx.beginPath();
     ctx.moveTo(activeX, padT);
     ctx.lineTo(activeX, padT + plotH);
-    ctx.strokeStyle = '#FF4D1C';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#F43F5E';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
   }
 
   ctx.beginPath();
   ctx.arc(activeX, activeY, 4, 0, Math.PI * 2);
-  ctx.fillStyle = data.manualOverrideEnabled ? '#FF4D1C' : '#F1EFEA';
+  ctx.fillStyle = data.manualOverrideEnabled ? '#F43F5E' : '#34D399';
   ctx.fill();
-  ctx.strokeStyle = '#08080A';
+  ctx.strokeStyle = '#0B101B';
   ctx.lineWidth = 1.5;
   ctx.stroke();
 }

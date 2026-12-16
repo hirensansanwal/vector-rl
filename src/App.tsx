@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AgentLeaderboard } from './components/AgentLeaderboard.tsx';
-import { BottomDeck } from './components/BottomDeck.tsx';
 import { CircuitCanvas } from './components/CircuitCanvas.tsx';
 import { NeuralNetPanel } from './components/NeuralNetPanel.tsx';
 import { QCurveOscilloscope } from './components/QCurveOscilloscope.tsx';
+import { TelemetrySparklines } from './components/TelemetrySparklines.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { ManualOverrideState, VectorRLSimulation } from './engine/simulation.ts';
 import { createPresetTrack } from './engine/track.ts';
 import { TrackData } from './engine/types.ts';
+
+type InspectorTab = 'brain' | 'learning';
 
 export function App() {
   const simRef = useRef<VectorRLSimulation | null>(null);
@@ -19,9 +21,9 @@ export function App() {
   const [timeScale, setTimeScale] = useState<number>(1);
   const [spaceSlowMo, setSpaceSlowMo] = useState<boolean>(false);
   const [trackPenActive, setTrackPenActive] = useState<boolean>(false);
-  const [showAllLidar, setShowAllLidar] = useState<boolean>(true);
   const [inspectedAgentId, setInspectedAgentId] = useState<number>(0);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('brain');
   const [manualOverride, setManualOverride] = useState<ManualOverrideState>({
     enabled: false,
     steer: 0,
@@ -42,7 +44,6 @@ export function App() {
     trackPenActive,
   };
 
-  // Sync inspectedAgentId & manualOverride into simulation engine
   useEffect(() => {
     sim.inspectedAgentId = inspectedAgentId;
   }, [sim, inspectedAgentId]);
@@ -51,7 +52,6 @@ export function App() {
     sim.manualOverride = manualOverride;
   }, [sim, manualOverride]);
 
-  // Main 60Hz simulation & telemetry loop
   useEffect(() => {
     let rafId = 0;
     let stepAccum = 0;
@@ -61,18 +61,14 @@ export function App() {
       const { effectiveTimeScale: scale, scrubIndex: scrub, trackPenActive: drawing } =
         controlsRef.current;
 
-      // Freeze physics while inspecting a scrubbed Replay Buffer frame or drawing track
       if (scrub === null && !drawing) {
         stepAccum += scale;
         const stepsToRun = Math.floor(stepAccum);
         stepAccum -= stepsToRun;
 
-        const updatesPerStep = scale >= 5 ? 3 : 3;
         const budgetStart = performance.now();
-
         for (let i = 0; i < stepsToRun; i++) {
-          sim.step(updatesPerStep);
-          // Guard frame budget at 10x turbo so 60fps UI stays silky
+          sim.step(3);
           if (i >= 2 && performance.now() - budgetStart > 11.5) {
             stepAccum = 0;
             break;
@@ -80,7 +76,6 @@ export function App() {
         }
       }
 
-      // Sync React HUD telemetry at ~24Hz
       if (now - lastUiSync >= 40) {
         lastUiSync = now;
         setUiPulse((v) => (v + 1) % 1_000_000);
@@ -93,7 +88,6 @@ export function App() {
     return () => cancelAnimationFrame(rafId);
   }, [sim]);
 
-  // Keyboard shortcuts: Space (0.25x hold), 1-8 (select agent), A/D (manual steer), Esc (cancel)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
@@ -188,24 +182,21 @@ export function App() {
     : baseNeural;
 
   return (
-    <div className="w-screen h-screen bg-[#08080A] text-[#F1EFEA] flex flex-col overflow-hidden">
+    <div className="w-screen h-screen bg-[#0B101B] text-[#E2E8F0] flex flex-col overflow-hidden">
       <TopBar
         activeTrackId={sim.track.id}
         trackPenActive={trackPenActive}
         timeScale={effectiveTimeScale}
-        showAllLidar={showAllLidar}
         metrics={metrics}
         onSelectPreset={handleSelectPreset}
         onToggleTrackPen={() => setTrackPenActive((p) => !p)}
         onSetTimeScale={(s) => setTimeScale(s)}
-        onToggleAllLidar={() => setShowAllLidar((v) => !v)}
         onWipeBrain={handleWipeBrain}
       />
 
-      {/* Main Pit-Wall Cockpit Workspace */}
-      <main className="flex-1 min-h-0 grid grid-cols-[1fr_396px] gap-2.5 p-2.5 bg-[#08080A]">
-        {/* Left/Center: Full-Bleed Obsidian Racing Grid & Circuit Viewport */}
-        <section className="pitwall-panel rounded-sm overflow-hidden relative min-w-0 min-h-0">
+      {/* Track-First Layout: ~76% Proving Ground Hero + 340px Right Telemetry Rail */}
+      <main className="flex-1 min-h-0 grid grid-cols-[1fr_340px] bg-[#0B101B]">
+        <section className="relative min-w-0 min-h-0 overflow-hidden">
           <CircuitCanvas
             track={sim.track}
             cars={sim.cars}
@@ -213,21 +204,26 @@ export function App() {
             ghostTrails={sim.ghostTrails}
             inspectedAgentId={inspectedAgentId}
             scrubSnapshot={scrubSnapshot}
+            snapshots={sim.snapshots}
+            scrubIndex={scrubIndex}
             trackPenActive={trackPenActive}
-            showAllLidar={showAllLidar}
+            showAllLidar={true}
             timeScale={effectiveTimeScale}
-            manualOverrideActive={manualOverride.enabled}
+            manualOverride={manualOverride}
+            qCurveInfo={qCurveInfo}
             onSelectAgent={(id) => {
               setScrubIndex(null);
               setInspectedAgentId(id);
             }}
             onCommitCustomTrack={handleCommitCustomTrack}
             onCancelTrackPen={() => setTrackPenActive(false)}
+            onChangeManualOverride={setManualOverride}
+            onScrubChange={setScrubIndex}
           />
         </section>
 
-        {/* Right: Data-Rich Pit-Wall Telemetry Tower */}
-        <aside className="flex flex-col gap-2.5 min-h-0">
+        {/* Right Telemetry Rail */}
+        <aside className="bg-[#0F1623] border-l border-slate-800/90 flex flex-col min-h-0">
           <AgentLeaderboard
             cars={displayCars}
             inspectedAgentId={displayAgentId}
@@ -237,27 +233,47 @@ export function App() {
             }}
           />
 
-          <QCurveOscilloscope
-            curve={qCurveInfo.curve}
-            actorSteer={qCurveInfo.actorSteer}
-            activeSteer={qCurveInfo.activeSteer}
-            manualOverrideEnabled={manualOverride.enabled && !scrubSnapshot}
-          />
+          {/* 2-Tab Inspector */}
+          <div className="px-3.5 pt-2.5 pb-2 border-b border-slate-800/80 flex items-center gap-1.5">
+            <button
+              onClick={() => setInspectorTab('brain')}
+              className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                inspectorTab === 'brain'
+                  ? 'bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/40'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              Brain &amp; Q-Curve
+            </button>
+            <button
+              onClick={() => setInspectorTab('learning')}
+              className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                inspectorTab === 'learning'
+                  ? 'bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/40'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              Learning Curves
+            </button>
+          </div>
 
-          <NeuralNetPanel snapshot={neuralSnapshot} />
+          <div className="flex-1 min-h-0 p-3.5 flex flex-col gap-3.5 overflow-hidden">
+            {inspectorTab === 'brain' ? (
+              <>
+                <QCurveOscilloscope
+                  curve={qCurveInfo.curve}
+                  actorSteer={qCurveInfo.actorSteer}
+                  activeSteer={qCurveInfo.activeSteer}
+                  manualOverrideEnabled={manualOverride.enabled && !scrubSnapshot}
+                />
+                <NeuralNetPanel snapshot={neuralSnapshot} />
+              </>
+            ) : (
+              <TelemetrySparklines sparklines={sim.sparklines} metrics={metrics} />
+            )}
+          </div>
         </aside>
       </main>
-
-      <BottomDeck
-        sparklines={sim.sparklines}
-        metrics={metrics}
-        manualOverride={manualOverride}
-        qCurveInfo={qCurveInfo}
-        snapshots={sim.snapshots}
-        scrubIndex={scrubIndex}
-        onChangeManualOverride={setManualOverride}
-        onScrubChange={setScrubIndex}
-      />
     </div>
   );
 }

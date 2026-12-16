@@ -15,8 +15,8 @@ const INPUT_LABELS = [
   'L+37°',
   'L+56°',
   'L+75°',
-  'VX',
-  'VY',
+  'vx',
+  'vy',
   'ω',
 ];
 
@@ -67,18 +67,17 @@ export const NeuralNetPanel: React.FC<NeuralNetPanelProps> = ({ snapshot }) => {
   }, []);
 
   return (
-    <div className="pitwall-panel rounded-sm flex flex-col flex-1 min-h-0 overflow-hidden">
-      <div className="px-2.5 py-1.5 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
-        <div className="flex items-center gap-2">
-          <span className="w-1.5 h-1.5 bg-[#FF4D1C] rounded-full" />
-          <span className="font-mono-tech text-[10px] font-bold tracking-widest uppercase text-[#F1EFEA]">
-            ACTOR POLICY SYNAPSES
-          </span>
-        </div>
-        <span className="font-mono-tech text-[9px] text-[#00E5FF]">12 → 24 → 16 → 2</span>
+    <div className="flex flex-col gap-1.5 flex-1 min-h-0">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-semibold text-slate-200">Actor Policy Synapses</span>
+        <span className="font-mono-tech text-[10px] text-[#818CF8]">12 → 24 → 16 → 2</span>
       </div>
 
-      <div ref={containerRef} className="relative flex-1 min-h-[150px] w-full bg-[#08090D]">
+      <p className="text-[10.5px] text-slate-400 leading-snug">
+        Live 9-beam LiDAR &amp; velocity inputs driving continuous steering and throttle.
+      </p>
+
+      <div ref={containerRef} className="flex-1 min-h-[168px] w-full proving-subcard rounded-md overflow-hidden">
         <canvas ref={canvasRef} className="block w-full h-full" />
       </div>
     </div>
@@ -91,15 +90,15 @@ function drawNeuralNet(
   h: number,
   snap: NeuralSnapshot
 ): void {
-  ctx.fillStyle = '#08090D';
+  ctx.fillStyle = '#0B101B';
   ctx.fillRect(0, 0, w, h);
 
   const layers = [snap.inputs, snap.h1, snap.h2, snap.outputs];
   const weights = [snap.w1Summary, snap.w2Summary, snap.w3Summary];
 
-  const padL = 38;
+  const padL = 36;
   const padR = 54;
-  const padY = 12;
+  const padY = 14;
   const usableW = Math.max(40, w - padL - padR);
   const usableH = Math.max(40, h - padY * 2);
 
@@ -123,7 +122,7 @@ function drawNeuralNet(
 
   const pos = layers.map((arr, idx) => getPositions(arr.length, xs[idx]));
 
-  // Draw weighted synapses colored by live activation * weight
+  // Draw weighted synapses colored in Emerald (excitatory) & Periwinkle/Crimson (inhibitory)
   for (let l = 0; l < weights.length; l++) {
     const wMat = weights[l];
     const srcActs = layers[l];
@@ -136,35 +135,26 @@ function drawNeuralNet(
       for (let i = 0; i < srcPos.length; i++) {
         const signal = srcActs[i] * row[i];
         const mag = Math.abs(signal);
-        if (mag < 0.04) continue;
+        if (mag < 0.045) continue;
 
-        const alpha = Math.min(0.85, mag * 0.95);
+        const alpha = Math.min(0.82, mag * 0.9);
         ctx.beginPath();
         ctx.moveTo(srcPos[i].x, srcPos[i].y);
         ctx.lineTo(dstPos[o].x, dstPos[o].y);
         ctx.strokeStyle =
           signal >= 0
-            ? `rgba(0, 229, 255, ${alpha})`
-            : `rgba(255, 77, 28, ${alpha})`;
-        ctx.lineWidth = Math.min(1.8, 0.35 + mag * 1.4);
+            ? `rgba(16, 185, 129, ${alpha})`
+            : `rgba(129, 140, 248, ${alpha})`;
+        ctx.lineWidth = Math.min(1.6, 0.35 + mag * 1.25);
         ctx.stroke();
       }
     }
   }
 
-  // Draw layer headers
-  ctx.fillStyle = 'rgba(241, 239, 234, 0.38)';
-  ctx.font = '500 8px "JetBrains Mono", monospace';
-  ctx.fillText('OBS(12)', xs[0] - 14, 9);
-  ctx.fillText('H1(24)', xs[1] - 14, 9);
-  ctx.fillText('H2(16)', xs[2] - 14, 9);
-  ctx.fillText('ACT(2)', xs[3] - 14, 9);
-
-  // Draw nodes + labels
   for (let l = 0; l < layers.length; l++) {
     const acts = layers[l];
     const pts = pos[l];
-    const r = l === 1 ? 2.6 : l === 2 ? 3.1 : l === 3 ? 4.8 : 3.4;
+    const r = l === 1 ? 2.5 : l === 2 ? 3.0 : l === 3 ? 4.8 : 3.2;
 
     for (let i = 0; i < pts.length; i++) {
       const val = acts[i];
@@ -175,32 +165,31 @@ function drawNeuralNet(
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
 
       if (l === 0 && i < 9) {
-        // LiDAR ray input: low distance = danger vermilion, clear = cyan
-        ctx.fillStyle = val < 0.34 ? '#FF4D1C' : `rgba(0, 229, 255, ${0.25 + val * 0.75})`;
+        ctx.fillStyle = val < 0.25 ? '#F43F5E' : `rgba(129, 140, 248, ${0.28 + val * 0.72})`;
       } else {
         ctx.fillStyle =
           val >= 0
-            ? `rgba(0, 229, 255, ${0.22 + mag * 0.78})`
-            : `rgba(255, 77, 28, ${0.22 + mag * 0.78})`;
+            ? `rgba(52, 211, 153, ${0.22 + mag * 0.78})`
+            : `rgba(129, 140, 248, ${0.22 + mag * 0.78})`;
       }
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(241, 239, 234, 0.45)';
-      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+      ctx.lineWidth = 0.6;
       ctx.stroke();
 
       if (l === 0) {
-        ctx.fillStyle = 'rgba(241, 239, 234, 0.58)';
-        ctx.font = '500 8px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+        ctx.font = '500 8px "IBM Plex Mono", monospace';
         ctx.fillText(INPUT_LABELS[i] ?? '', 4, p.y + 3);
       }
 
       if (l === 3) {
         const label = i === 0 ? 'STEER' : 'THROT';
-        ctx.fillStyle = '#F1EFEA';
-        ctx.font = '600 8.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '600 8.5px "IBM Plex Mono", monospace';
         ctx.fillText(label, p.x + 8, p.y - 2);
-        ctx.fillStyle = i === 0 ? '#00E5FF' : '#22C55E';
+        ctx.fillStyle = i === 0 ? '#818CF8' : '#34D399';
         ctx.fillText(`${val >= 0 && i === 0 ? '+' : ''}${val.toFixed(2)}`, p.x + 8, p.y + 8);
       }
     }

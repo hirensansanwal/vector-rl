@@ -21,14 +21,14 @@ import type {
 export const AGENT_COUNT = 8;
 
 export const AGENT_COLORS = [
-  '#FF4D1C', // AG-01 Signal Vermilion
-  '#00E5FF', // AG-02 Telemetry Cyan
-  '#22C55E', // AG-03 Acid Lime
-  '#F59E0B', // AG-04 Amber Caution
-  '#C084FC', // AG-05 Sector Purple
-  '#38BDF8', // AG-06 Sky Blue
-  '#F472B6', // AG-07 Telemetry Rose
-  '#F1EFEA', // AG-08 Gallery Bone
+  '#10B981', // AG-01 Waymo Emerald
+  '#818CF8', // AG-02 Periwinkle
+  '#38BDF8', // AG-03 Sky Slate
+  '#A78BFA', // AG-04 Lavender
+  '#2DD4BF', // AG-05 Teal
+  '#60A5FA', // AG-06 Cobalt
+  '#94A3B8', // AG-07 Cool Slate
+  '#CBD5E1', // AG-08 Silver
 ];
 
 export interface ManualOverrideState {

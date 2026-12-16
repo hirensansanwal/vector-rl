@@ -2,7 +2,7 @@
 
 **Multi-Agent Twin-Critic (TD3-Lite) Continuous Actor-Critic & 2D Dynamic Bicycle Drift Telemetry Lab**
 
-`VECTOR // RL` is a zero-dependency, 100% browser-native Reinforcement Learning simulation and F1 Pit-Wall telemetry cockpit. Eight autonomous vehicles share a flat `Float32Array` Replay Buffer and train a continuous Actor-Critic policy from random initialization in real time—complete with 9-beam parametric LiDAR raycasting, 2D Dynamic Bicycle slip-angle drift physics, a freehand non-self-intersecting Track Pen, and live Critic $Q(s,a)$ & neural synapse inspection.
+`VECTOR // RL` is a zero-dependency, 100% browser-native Reinforcement Learning simulation and Autonomous Proving Ground visualizer. Eight autonomous vehicles share a flat `Float32Array` Replay Buffer and train a continuous Actor-Critic policy from random initialization in real time—complete with 9-beam parametric LiDAR raycasting, 2D Dynamic Bicycle slip-angle drift physics, a freehand non-self-intersecting Track Pen, projected Waymo-style trajectory arcs, and live Critic $Q(s,a)$ & neural synapse inspection.
 
 ---
 
@@ -27,13 +27,12 @@
 
 ---
 
-## Pit-Wall Telemetry Cockpit Features
+## Autonomous Proving Ground Interface
 
-- **Full-Bleed Obsidian Circuit Viewport**: Double-rail illuminated boundaries, sector gates (`S1`, `S2`, `S3`), start/finish gantry, 8 autonomous cars with glowing 9-beam LiDAR fans, heading vs velocity vectors, and real rear-axle drift skid marks.
-- **Timing Tower (`AG-01` .. `AG-08`)**: Live sorted leaderboard showing status (`RUN` / `DRIFT` / `CRASH`), speed, slip angle $\beta$, lap progress, and episode return. Click any row or car to inspect.
-- **Critic $Q(s,a)$ Steering-Curve Oscilloscope**: Evaluates $Q_1, Q_2, \min(Q_1, Q_2)$ live across `steer ∈ [-1, +1]`, marking the Actor's policy $\mu(s)$ and Manual Override cursor.
-- **Actor Policy Synapse Panel**: Real-time visualization of all `12 → 24 → 16 → 2` activations and weighted synapses.
-- **Time Dilation & Controls**: `0.25×` Slow-Mo (or hold `SPACE`), `1×`, `5×`, `10×` Turbo, **Track Pen**, **3 Preset Circuits**, **Manual Steering Override** (`A`/`D` or slider to prove live $Q$-value collapse toward walls), **Crash-Frame Scrubber**, and **Wipe Brain**.
+- **Track-First Proving Ground (75%+ Viewport)**: Matte tarmac `#121A2B` over midnight slate `#0B101B`, crisp `#CBD5E1` curbs, glowing Waymo Emerald projected steering trajectory arc ahead of the inspected car, floating spatial telemetry tag (`AG-0X · speed · slip`), soft Periwinkle 9-beam LiDAR fans, and subtle slate-gray rear-axle drift skid marks.
+- **Fleet Leaderboard (`AG-01` .. `AG-08`)**: Live sorted leaderboard showing status (`TRACK` / `DRIFT` / `CRASH`), speed, slip angle $\beta$, and episode return. Click any row or car to inspect.
+- **2-Tab Inspector (`Brain & Q-Curve` | `Learning Curves`)**: Live Critic $Q(s,a)$ steering-curve oscilloscope (`Q1`, `Q2`, `min(Q1, Q2)`), Actor `12 → 24 → 16 → 2` synapse activation graph, and Episode Return + TD-Error / Huber Loss sparklines.
+- **Controls & Floating Overlays**: `Monza` / `Hairpin` / `Figure-8` presets + **Draw Track** pen, `0.25x` / `1x` / `5x` / `10x` speed selector (`Space` hold for slow-mo), `Reset Brain`, plus expandable **Manual Override** (`A`/`D` or slider proving live $Q$-value collapse) and **Crash Replay** scrubber pills.
 
 ---
 
@@ -62,11 +61,10 @@ src/
 │   ├── simulation.ts    # 8-agent parallel loop, anti-park reward, crash-frame snapshots
 │   └── selfCheck.ts     # Automated verification suite (tsx / node)
 └── components/
-    ├── CircuitCanvas.tsx        # High-DPI racing grid, LiDAR fans, drift marks, Track Pen
-    ├── AgentLeaderboard.tsx     # Pit-Wall AG-01..08 timing tower
+    ├── CircuitCanvas.tsx        # High-DPI proving ground, LiDAR, trajectory arc, Track Pen & pills
+    ├── AgentLeaderboard.tsx     # Fleet AG-01..08 telemetry leaderboard
     ├── QCurveOscilloscope.tsx   # Live Critic Q(s,a) steering-curve oscilloscope
     ├── NeuralNetPanel.tsx       # Live 12->24->16->2 synapse activation visualizer
     ├── TelemetrySparklines.tsx  # Episode Return & TD-Error / Huber Loss sparklines
-    ├── TopBar.tsx               # Presets, Track Pen, 0.25x-10x speed, Wipe Brain
-    └── BottomDeck.tsx           # Sparklines, Manual Override, Crash-Frame Scrubber
+    └── TopBar.tsx               # Presets, Draw Track, 0.25x-10x speed, Reset Brain & KPIs
 ```

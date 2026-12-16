@@ -19,12 +19,8 @@ export const TelemetrySparklines: React.FC<TelemetrySparklinesProps> = ({
     let rafId = 0;
     const paint = () => {
       const pts = dataRef.current;
-      if (retCanvasRef.current) {
-        drawSparkline(retCanvasRef.current, pts, 'return');
-      }
-      if (tdCanvasRef.current) {
-        drawSparkline(tdCanvasRef.current, pts, 'td');
-      }
+      if (retCanvasRef.current) drawSparkline(retCanvasRef.current, pts, 'return');
+      if (tdCanvasRef.current) drawSparkline(tdCanvasRef.current, pts, 'td');
       rafId = requestAnimationFrame(paint);
     };
     rafId = requestAnimationFrame(paint);
@@ -32,41 +28,43 @@ export const TelemetrySparklines: React.FC<TelemetrySparklinesProps> = ({
   }, []);
 
   return (
-    <div className="pitwall-panel rounded-sm px-2.5 py-1.5 flex gap-2.5 h-full min-w-0">
-      {/* Episode Return Sparkline */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <div className="flex items-center justify-between font-mono-tech text-[9px] mb-1">
-          <span className="text-[#8E8B84] tracking-wider uppercase">
-            EPISODE RETURN <span className="text-[#00E5FF]">MEAN</span> / <span className="text-[#22C55E]">PEAK</span>
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="text-[#00E5FF] font-bold">
+    <div className="flex flex-col gap-4 flex-1 min-h-0">
+      {/* Episode Return */}
+      <div className="flex flex-col gap-1.5 flex-1 min-h-0">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-semibold text-slate-200">Episode Return</span>
+          <span className="font-mono-tech text-[10px] text-slate-400">
+            Mean{' '}
+            <strong className="text-[#34D399]">
               {metrics.meanReturn >= 0 ? '+' : ''}
               {metrics.meanReturn.toFixed(1)}
-            </span>
-            <span className="text-[#22C55E]">
-              {metrics.maxReturn >= 0 ? '+' : ''}
-              {metrics.maxReturn.toFixed(1)}
-            </span>
-          </div>
+            </strong>{' '}
+            · Peak <strong className="text-slate-200">{metrics.maxReturn.toFixed(1)}</strong>
+          </span>
         </div>
-        <div className="flex-1 min-h-0 pitwall-subpanel rounded-[1px] overflow-hidden">
+        <p className="text-[10.5px] text-slate-400 leading-snug">
+          Total spline progress reward per run; climbs as agents learn corners.
+        </p>
+        <div className="flex-1 min-h-[120px] proving-subcard rounded-md overflow-hidden">
           <canvas ref={retCanvasRef} className="w-full h-full block" />
         </div>
       </div>
 
-      {/* TD-Error & Critic Loss Sparkline */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <div className="flex items-center justify-between font-mono-tech text-[9px] mb-1">
-          <span className="text-[#8E8B84] tracking-wider uppercase">
-            TD-ERR <span className="text-[#FF4D1C]">|δ|</span> / <span className="text-[#F59E0B]">HUBER</span>
+      {/* TD-Error & Critic Huber Loss */}
+      <div className="flex flex-col gap-1.5 flex-1 min-h-0">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-semibold text-slate-200">
+            TD-Error |δ| &amp; Critic Loss
           </span>
-          <div className="flex items-center gap-2">
-            <span className="text-[#FF4D1C] font-bold">{metrics.meanTdError.toFixed(3)}</span>
-            <span className="text-[#F59E0B]">{metrics.criticLoss.toFixed(3)}</span>
-          </div>
+          <span className="font-mono-tech text-[10px] text-slate-400">
+            |δ| <strong className="text-[#F43F5E]">{metrics.meanTdError.toFixed(3)}</strong> · Loss{' '}
+            <strong className="text-[#818CF8]">{metrics.criticLoss.toFixed(3)}</strong>
+          </span>
         </div>
-        <div className="flex-1 min-h-0 pitwall-subpanel rounded-[1px] overflow-hidden">
+        <p className="text-[10.5px] text-slate-400 leading-snug">
+          Bellman prediction surprise; spikes when cars crash or adapt to drawn turns.
+        </p>
+        <div className="flex-1 min-h-[120px] proving-subcard rounded-md overflow-hidden">
           <canvas ref={tdCanvasRef} className="w-full h-full block" />
         </div>
       </div>
@@ -98,29 +96,26 @@ function drawSparkline(
   const cw = rect.width;
   const ch = rect.height;
 
-  ctx.fillStyle = '#07080B';
+  ctx.fillStyle = '#0B101B';
   ctx.fillRect(0, 0, cw, ch);
 
-  // Grid lines
-  ctx.strokeStyle = 'rgba(241, 239, 234, 0.05)';
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
   ctx.lineWidth = 0.8;
   ctx.beginPath();
   ctx.moveTo(0, ch * 0.5);
   ctx.lineTo(cw, ch * 0.5);
-  ctx.moveTo(cw * 0.5, 0);
-  ctx.lineTo(cw * 0.5, ch);
   ctx.stroke();
 
   if (pts.length < 2) {
-    ctx.fillStyle = 'rgba(241, 239, 234, 0.28)';
-    ctx.font = '500 9px "JetBrains Mono", monospace';
-    ctx.fillText('SAMPLING BUFFER...', 8, ch * 0.5 + 3);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.5)';
+    ctx.font = '500 10px "IBM Plex Mono", monospace';
+    ctx.fillText('Sampling replay buffer...', 10, ch * 0.5 + 3);
     ctx.restore();
     return;
   }
 
-  const padY = 6;
-  const plotH = Math.max(8, ch - padY * 2);
+  const padY = 10;
+  const plotH = Math.max(10, ch - padY * 2);
 
   if (mode === 'return') {
     let minV = 0;
@@ -132,17 +127,16 @@ function drawSparkline(
     const span = Math.max(5, maxV - minV);
     const toY = (v: number) => padY + plotH - ((v - minV) / span) * plotH;
 
-    // Zero baseline
     const zy = toY(0);
     ctx.beginPath();
     ctx.moveTo(0, zy);
     ctx.lineTo(cw, zy);
-    ctx.strokeStyle = 'rgba(241, 239, 234, 0.18)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
     ctx.setLineDash([3, 3]);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Peak Return trace
+    // Peak line
     ctx.beginPath();
     for (let i = 0; i < pts.length; i++) {
       const x = (i / (pts.length - 1)) * cw;
@@ -150,11 +144,11 @@ function drawSparkline(
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = 'rgba(34, 197, 94, 0.55)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // Mean Return fill + trace
+    // Mean fill + emerald curve
     ctx.beginPath();
     ctx.moveTo(0, zy);
     for (let i = 0; i < pts.length; i++) {
@@ -163,7 +157,7 @@ function drawSparkline(
     }
     ctx.lineTo(cw, zy);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(0, 229, 255, 0.12)';
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
     ctx.fill();
 
     ctx.beginPath();
@@ -173,8 +167,8 @@ function drawSparkline(
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = '#00E5FF';
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#10B981';
+    ctx.lineWidth = 2.0;
     ctx.stroke();
   } else {
     let maxV = 0.5;
@@ -183,7 +177,7 @@ function drawSparkline(
     }
     const toY = (v: number) => padY + plotH - (Math.max(0, v) / maxV) * plotH;
 
-    // Huber Loss trace
+    // Huber loss in periwinkle
     ctx.beginPath();
     for (let i = 0; i < pts.length; i++) {
       const x = (i / (pts.length - 1)) * cw;
@@ -191,11 +185,11 @@ function drawSparkline(
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = 'rgba(129, 140, 248, 0.65)';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // TD-Error fill + trace
+    // TD-Error in crimson
     ctx.beginPath();
     ctx.moveTo(0, ch - padY);
     for (let i = 0; i < pts.length; i++) {
@@ -204,7 +198,7 @@ function drawSparkline(
     }
     ctx.lineTo(cw, ch - padY);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(255, 77, 28, 0.16)';
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.15)';
     ctx.fill();
 
     ctx.beginPath();
@@ -214,8 +208,8 @@ function drawSparkline(
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = '#FF4D1C';
-    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = '#F43F5E';
+    ctx.lineWidth = 1.8;
     ctx.stroke();
   }
 

@@ -3,18 +3,16 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --bg-obsidian: #08080A;
-    --bg-panel: #0D0F14;
-    --bg-panel-elevated: #12151C;
-    --border-hairline: rgba(241, 239, 234, 0.11);
-    --border-bright: rgba(241, 239, 234, 0.24);
-    --bone: #F1EFEA;
-    --bone-muted: #8E8B84;
-    --vermilion: #FF4D1C;
-    --cyan: #00E5FF;
-    --lime: #22C55E;
-    --amber: #F59E0B;
-    --purple: #C084FC;
+    --bg-canvas: #0B101B;
+    --bg-rail: #0F1623;
+    --bg-tarmac: #121A2B;
+    --border-hairline: rgba(148, 163, 184, 0.14);
+    --ink: #E2E8F0;
+    --ink-muted: #94A3B8;
+    --emerald: #10B981;
+    --emerald-bright: #34D399;
+    --periwinkle: #818CF8;
+    --crimson: #F43F5E;
   }
 
   html,
@@ -25,78 +23,50 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #08080A;
-    color: #F1EFEA;
-    font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    background-color: #0B101B;
+    color: #E2E8F0;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
 }
 
 .font-mono-tech {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
 }
 
-.font-serif-editorial {
-  font-family: 'Instrument Serif', Georgia, serif;
+.proving-card {
+  background: rgba(15, 22, 35, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  backdrop-filter: blur(12px);
 }
 
-/* Pit-Wall telemetry scanline & micro-grid texture */
-.pitwall-panel {
-  background: linear-gradient(180deg, rgba(16, 19, 26, 0.94) 0%, rgba(9, 10, 14, 0.97) 100%);
-  border: 1px solid rgba(241, 239, 234, 0.11);
-  box-shadow: inset 0 1px 0 rgba(241, 239, 234, 0.05), 0 8px 24px rgba(0, 0, 0, 0.45);
+.proving-subcard {
+  background: rgba(11, 16, 27, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.12);
 }
 
-.pitwall-subpanel {
-  background: rgba(8, 9, 13, 0.85);
-  border: 1px solid rgba(241, 239, 234, 0.08);
-}
-
-.hazard-stripe {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 77, 28, 0.22),
-    rgba(255, 77, 28, 0.22) 4px,
-    transparent 4px,
-    transparent 8px
-  );
-}
-
-.telemetry-scroll::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-
-.telemetry-scroll::-webkit-scrollbar-track {
-  background: rgba(241, 239, 234, 0.03);
-}
-
-.telemetry-scroll::-webkit-scrollbar-thumb {
-  background: rgba(241, 239, 234, 0.16);
-}
-
-/* Custom crisp range slider for Pit-Wall controls */
-input[type='range'].pitwall-slider {
+/* Custom crisp range slider for Waymo Proving Ground overlays */
+input[type='range'].proving-slider {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   cursor: pointer;
 }
 
-input[type='range'].pitwall-slider::-webkit-slider-runnable-track {
+input[type='range'].proving-slider::-webkit-slider-runnable-track {
   height: 4px;
-  background: rgba(241, 239, 234, 0.14);
-  border-radius: 1px;
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
 }
 
-input[type='range'].pitwall-slider::-webkit-slider-thumb {
+input[type='range'].proving-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 12px;
-  height: 16px;
-  margin-top: -6px;
-  background: #FF4D1C;
-  border: 1px solid #F1EFEA;
-  border-radius: 1px;
-  box-shadow: 0 0 8px rgba(255, 77, 28, 0.65);
+  height: 12px;
+  margin-top: -4px;
+  background: #10B981;
+  border: 2px solid #F8FAFC;
+  border-radius: 999px;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.55);
 }
