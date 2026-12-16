@@ -177,10 +177,43 @@ export function buildTrack(
 
   const centerline = resampleClosedPolyline(dense, sampleCount);
   const m = centerline.length;
+
+  // Enforce minimum centerline radius of curvature > halfWidth * 1.25 so offset walls never bow-tie
+  for (let pass = 0; pass < 14; pass++) {
+    let adjusted = false;
+    for (let i = 0; i < m; i++) {
+      const prev = centerline[(i - 1 + m) % m];
+      const curr = centerline[i];
+      const next = centerline[(i + 1) % m];
+      const v1x = curr.x - prev.x;
+      const v1y = curr.y - prev.y;
+      const v2x = next.x - curr.x;
+      const v2y = next.y - curr.y;
+      const l1 = Math.hypot(v1x, v1y);
+      const l2 = Math.hypot(v2x, v2y);
+      if (l1 < 1e-4 || l2 < 1e-4) continue;
+      const cross = Math.abs(v1x * v2y - v1y * v2x);
+      const avgL = 0.5 * (l1 + l2);
+      // Approximate local curvature kappa ≈ sin(theta) / avgL = cross / (l1 * l2 * avgL)
+      const kappa = cross / (l1 * l2 * avgL);
+      if (kappa * halfWidth > 0.72) {
+        centerline[i] = {
+          x: curr.x * 0.5 + 0.25 * (prev.x + next.x),
+          y: curr.y * 0.5 + 0.25 * (prev.y + next.y),
+        };
+        adjusted = true;
+      }
+    }
+    if (!adjusted) break;
+  }
+
+  const smoothCenterline = resampleClosedPolyline(centerline, sampleCount);
+  centerline.splice(0, centerline.length, ...smoothCenterline);
+
   const innerWall: Vec2[] = new Array(m);
   const outerWall: Vec2[] = new Array(m);
 
-  // Compute smooth normals; clamp offset slightly if local radius is tight
+  // Compute smooth normals
   for (let i = 0; i < m; i++) {
     const prev = centerline[(i - 1 + m) % m];
     const curr = centerline[i];
@@ -194,6 +227,36 @@ export function buildTrack(
     innerWall[i] = { x: curr.x - nx * halfWidth, y: curr.y - ny * halfWidth };
     outerWall[i] = { x: curr.x + nx * halfWidth, y: curr.y + ny * halfWidth };
   }
+
+  // Relax any remaining local tangent reversals on inner/outer walls (prevents bow-tie crossings on tight hairpins)
+  const relaxWall = (wall: Vec2[]) => {
+    for (let pass = 0; pass < 24; pass++) {
+      let fixed = false;
+      for (let i = 0; i < m; i++) {
+        const cPrev = centerline[(i - 1 + m) % m];
+        const cNext = centerline[(i + 1) % m];
+        const tx = cNext.x - cPrev.x;
+        const ty = cNext.y - cPrev.y;
+
+        const wPrev = wall[(i - 1 + m) % m];
+        const wCurr = wall[i];
+        const wNext = wall[(i + 1) % m];
+
+        const d1 = (wCurr.x - wPrev.x) * tx + (wCurr.y - wPrev.y) * ty;
+        const d2 = (wNext.x - wCurr.x) * tx + (wNext.y - wCurr.y) * ty;
+        if (d1 <= 0 || d2 <= 0) {
+          wall[i] = {
+            x: 0.5 * (wPrev.x + wNext.x),
+            y: 0.5 * (wPrev.y + wNext.y),
+          };
+          fixed = true;
+        }
+      }
+      if (!fixed) break;
+    }
+  };
+  relaxWall(innerWall);
+  relaxWall(outerWall);
 
   // Smooth wall kinks with 1 light Laplacian pass on extreme pinches while preserving width
   const wallSegments: WallSegment[] = [];
@@ -447,54 +510,54 @@ export const PRESET_TRACKS: PresetTrackSpec[] = [
     id: 'monza-chicane',
     name: 'MONZA // CHICANE',
     code: 'CIRCUIT 01',
-    halfWidth: 48,
+    halfWidth: 44,
     controlPoints: [
-      { x: 240, y: 145 },
-      { x: 520, y: 120 },
-      { x: 760, y: 135 },
-      { x: 890, y: 215 },
-      { x: 760, y: 295 },
-      { x: 860, y: 390 },
-      { x: 1035, y: 455 },
-      { x: 1030, y: 635 },
-      { x: 790, y: 675 },
-      { x: 540, y: 625 },
-      { x: 350, y: 670 },
-      { x: 170, y: 590 },
-      { x: 155, y: 390 },
-      { x: 265, y: 295 },
-      { x: 150, y: 215 },
+      { x: 245, y: 135 },
+      { x: 525, y: 115 },
+      { x: 790, y: 130 },
+      { x: 960, y: 210 },
+      { x: 845, y: 315 },
+      { x: 940, y: 410 },
+      { x: 1055, y: 500 },
+      { x: 1015, y: 650 },
+      { x: 785, y: 685 },
+      { x: 545, y: 625 },
+      { x: 350, y: 675 },
+      { x: 165, y: 590 },
+      { x: 145, y: 405 },
+      { x: 285, y: 305 },
+      { x: 155, y: 205 },
     ],
   },
   {
     id: 'suzuka-hairpin',
     name: 'SUZUKA // HAIRPIN',
     code: 'CIRCUIT 02',
-    halfWidth: 46,
+    halfWidth: 44,
     controlPoints: [
-      { x: 175, y: 165 },
-      { x: 420, y: 130 },
-      { x: 575, y: 235 },
-      { x: 745, y: 140 },
-      { x: 965, y: 175 },
-      { x: 1055, y: 335 },
-      { x: 930, y: 470 },
-      { x: 745, y: 420 },
+      { x: 180, y: 160 },
+      { x: 415, y: 120 },
+      { x: 585, y: 245 },
+      { x: 755, y: 135 },
+      { x: 970, y: 170 },
+      { x: 1060, y: 335 },
+      { x: 935, y: 475 },
+      { x: 745, y: 415 },
       { x: 645, y: 535 },
-      { x: 825, y: 640 },
+      { x: 830, y: 640 },
       { x: 650, y: 705 },
       { x: 380, y: 645 },
       { x: 195, y: 670 },
       { x: 125, y: 495 },
-      { x: 265, y: 390 },
-      { x: 145, y: 280 },
+      { x: 280, y: 390 },
+      { x: 145, y: 275 },
     ],
   },
   {
     id: 'interlagos-drift',
     name: 'INTERLAGOS // DRIFT',
     code: 'CIRCUIT 03',
-    halfWidth: 50,
+    halfWidth: 46,
     controlPoints: [
       { x: 230, y: 140 },
       { x: 610, y: 125 },

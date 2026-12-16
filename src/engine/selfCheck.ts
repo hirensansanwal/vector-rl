@@ -42,15 +42,17 @@ function testTracksAndIntersection(): void {
   assert(validateCustomTrackPoints(validLoop).valid, 'Valid loop should pass custom track validation');
   assert(!validateCustomTrackPoints(bowtie).valid, 'Bowtie must fail custom track validation');
 
-  // 2. Verify all 3 preset circuits
+  // 2. Verify all 3 preset circuits (centerline + inner/outer walls must not self-intersect)
   for (let i = 0; i < PRESET_TRACKS.length; i++) {
     const track = createPresetTrack(i);
     assert(track.centerline.length === 180, `Preset ${i} centerline length expected 180`);
     assert(track.wallSegments.length === 360, `Preset ${i} wall segments expected 360`);
     assert(track.totalLength > 1000, `Preset ${i} totalLength too small: ${track.totalLength}`);
     assert(!hasSelfIntersection(track.centerline, true), `Preset ${i} centerline must not self-intersect`);
+    assert(!hasSelfIntersection(track.innerWall, true), `Preset ${i} innerWall must not self-intersect (bow-tie check)`);
+    assert(!hasSelfIntersection(track.outerWall, true), `Preset ${i} outerWall must not self-intersect (bow-tie check)`);
   }
-  console.log('✓ Track splines & non-self-intersection checks passed (3 presets verified)');
+  console.log('✓ Track splines, inner/outer walls & non-self-intersection checks passed (3 presets verified)');
 }
 
 function testRaycastDeterminant(): void {
